@@ -16,7 +16,7 @@ def init_db(conn, cursor):
       name VARCHAR(40),
       leetcode_id VARCHAR(40) UNIQUE NOT NULL,
       pblms NUMERIC(4) DEFAULT 0,
-      lastUpdated TIMESTAMP DEFAULT CURRENT_STAMP,
+      lastUpdated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       fouls NUMERIC(3) DEFAULT 0
     )
   """)
