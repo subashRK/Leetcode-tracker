@@ -1,0 +1,61 @@
+import sqlite3
+import csv
+
+CSV_FILE_NAME = "students-details.csv"
+DB_NAME = "class.db"
+# Depends on your csv file header
+ROLLNO = 0
+NAME = 1
+LEETCODE_ID = 8
+
+def init_db(conn, cursor):
+  # Here fouls column indicate how many times the student hasn't finished the threshold amt of problems within the given time.
+  cursor.execute("""
+    CREATE TABLE Student (
+      rollno VARCHAR(6) PRIMARY KEY,
+      name VARCHAR(40),
+      leetcode_id VARCHAR(40) UNIQUE NOT NULL,
+      pblms NUMERIC(4) DEFAULT 0,
+      lastUpdated TIMESTAMP DEFAULT CURRENT_STAMP,
+      fouls NUMERIC(3) DEFAULT 0
+    )
+  """)
+  conn.commit()
+  
+  with open("./{}".format(CSV_FILE_NAME), "r") as csvFile:
+    reader = csv.reader(csvFile)
+    next(reader)
+
+    for row in reader:
+      cursor.execute("""
+  INSERT INTO Student (rollno, name, leetcode_id) VALUES (?, ?, ?)
+""", (row[ROLLNO], row[NAME], row[LEETCODE_ID]))
+
+  conn.commit()
+  csvFile.close()
+
+def update_pblms_count(conn, cursor):
+  cursor.execute("""
+    SELECT * FROM Student
+""")
+  res = cursor.fetchall()
+  print(res)
+
+def main():
+  with sqlite3.connect("./{}".format(DB_NAME)) as conn:
+    cursor = conn.cursor()
+
+    res = cursor.execute("""
+      SELECT name FROM sqlite_schema WHERE TYPE = "table"
+  """)
+
+    if res.fetchone() == None:
+      init_db(conn, cursor)
+
+    update_pblms_count(conn, cursor)
+
+    cursor.close()
+  conn.close()
+
+if __name__ == "__main__":
+  main()
