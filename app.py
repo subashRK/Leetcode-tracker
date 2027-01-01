@@ -25,6 +25,7 @@ PBLMS_COUNT_SCHEMA = 2
 LEETCODE_ID_SCHEMA = 1
 NAME_SCHEMA = 0
 ROLLNO_SCHEMA = 5
+NEW_SCHEMA = 6
 
 foul_studs = []
 foul_studs_lock = threading.Lock()
@@ -38,7 +39,8 @@ def init_db(conn, cursor):
       pblms NUMERIC(4) DEFAULT 0,
       lastUpdated DATE DEFAULT CURRENT_DATE,
       fouls NUMERIC(3) DEFAULT 0,
-      rollno VARCHAR(6) PRIMARY KEY
+      rollno VARCHAR(6) PRIMARY KEY,
+      new NUMERIC(1) DEFAULT 1
     )
   """)
   conn.commit()
@@ -70,11 +72,15 @@ def fetch_worker(stud):
       diff_days = (date.today() - last_upd_date).days
       foul = 0
 
-      if diff < THRESHOLD_DIFF * (diff_days // THRESHOLD_DAYS) and diff_days >= THRESHOLD_DAYS:
+      if (diff < (THRESHOLD_DIFF * (diff_days // THRESHOLD_DAYS))) and (diff_days >= THRESHOLD_DAYS):
         print(stud[NAME_SCHEMA], " has not completed the expected no. of problems!", sep="")
         foul = 1
         with foul_studs_lock:
           foul_studs.append(stud)
+
+      if diff_days >= THRESHOLD_DAYS or stud[NEW_SCHEMA] == 0:
+        stud[PBLMS_COUNT_SCHEMA] = curr_count
+        stud[NEW_SCHEMA] = 0
 
       stud[LAST_UPDATED_SCHEMA] = (date.today() - timedelta(diff_days % THRESHOLD_DAYS)).isoformat()
       stud[FOULS_SCHEMA] += foul
@@ -102,7 +108,7 @@ def update_pblms_count(conn, cursor):
   cursor.executemany("""
   UPDATE Student SET
     name = ?, leetcode_id = ?,
-    pblms = ?, lastUpdated = ?, fouls = ?
+    pblms = ?, lastUpdated = ?, fouls = ?, new = ?
     WHERE rollno = ?
 """, studs)
 
